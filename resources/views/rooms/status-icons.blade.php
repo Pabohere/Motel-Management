@@ -14,7 +14,7 @@
             @if($room->activeStay)
                 <a class="room-signal" href="{{ route('stays.show', $room->activeStay) }}" aria-label="{{ $room->activeStay->guest_name }} · {{ __('အသေးစိတ်ကြည့်ရန်') }}" title="{{ $room->activeStay->guest_name }}">@include('icon', ['name' => 'person'])</a>
             @elseif($room->nextReservation)
-                <a class="room-signal" href="{{ route('reservations.index') }}" aria-label="{{ __('Booking') }} · {{ $room->nextReservation->arrival_at->format('d M H:i') }}" title="{{ __('Booking စာရင်း') }}">@include('icon', ['name' => 'calendar'])</a>
+                <a class="room-signal" href="{{ route('reservations.index') }}" aria-label="{{ __('Booking') }} · {{ $room->nextReservation->arrival_at->locale('my')->isoFormat('OD MMM · OH:Om') }}" title="{{ __('Booking စာရင်း') }}">@include('icon', ['name' => 'calendar'])</a>
             @elseif($room->status === 'available')
                 <a class="room-signal" href="{{ route('stays.create', ['room' => $room->id]) }}" aria-label="{{ __('အခန်း') }} {{ $room->number }} · {{ __('Check-in') }}" title="{{ __('Check-in') }}">@include('icon', ['name' => 'person-plus'])</a>
             @endif

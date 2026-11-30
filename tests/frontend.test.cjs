@@ -8,7 +8,7 @@ function checkoutForm(arrival) {
   const checkIn = { value: arrival, validity: { valid: true }, addEventListener: (name, callback) => { (listeners[name] ??= []).push(callback); } };
   const checkOut = { value: '2026-11-01T10:00', addEventListener: () => {}, removeAttribute: name => delete checkOut[name] };
   const elements = { 'check-in': checkIn, 'check-out': checkOut };
-  const document = { querySelector: () => null, querySelectorAll: () => [], getElementById: id => elements[id] ?? null };
+  const document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getElementById: id => elements[id] ?? null };
   vm.runInNewContext(fs.readFileSync('public/app.js', 'utf8'), { document });
   return { checkIn, checkOut, listeners };
 }
@@ -62,7 +62,7 @@ function pricingForm(manual = false, term = null, beds = null) {
   }
   if (term) input('payment-term', term);
   for (const id of ['price-summary', 'quote-rate', 'quote-nights', 'quote-total', 'quote-charge', 'quote-paid', 'quote-balance', 'quote-override', 'quote-invalid', 'quote-beds', 'quote-grand-total', 'calculate-rate']) input(id);
-  const document = { documentElement: { lang: 'en' }, querySelectorAll: () => [],
+  const document = { addEventListener() {}, documentElement: { lang: 'en' }, querySelectorAll: () => [],
     querySelector: selector => selector === 'input[name="deposit"]' ? controls.deposit : selector === 'select[name="payment_term"]' ? controls['payment-term'] ?? null : null,
     getElementById: id => controls[id] ?? null };
   vm.runInNewContext(fs.readFileSync('public/app.js', 'utf8'), { document });
@@ -135,7 +135,7 @@ test('returning with browser history restores only buttons disabled by submissio
   const handlers = {};
   const changed = {disabled:true,dataset:{submissionDisabled:'true'}};
   const temporary = {remove:()=>temporary.removed=true};
-  const document = {querySelector:()=>null,getElementById:()=>null,querySelectorAll:selector=>selector==='[data-submission-disabled]'?[changed]:selector==='[data-submitted-value]'?[temporary]:[]};
+  const document = {addEventListener() {},querySelector:()=>null,getElementById:()=>null,querySelectorAll:selector=>selector==='[data-submission-disabled]'?[changed]:selector==='[data-submitted-value]'?[temporary]:[]};
   vm.runInNewContext(fs.readFileSync('public/app.js','utf8'),{document,addEventListener:(event,fn)=>handlers[event]=fn});
   handlers.pageshow();
   assert.equal(changed.disabled,false);
@@ -173,4 +173,46 @@ test('manual bed quotes and partial payments survive date changes', () => {
   assert.equal(Number(c['extra-bed-rate'].value), 7000);
   assert.equal(c['quote-grand-total'].textContent, '119,000');
   assert.equal(c['quote-balance'].textContent, '99,000');
+});
+
+test('confirmation cancels without submitting and accepts a single confirmed submission', () => {
+  const controls = {};
+  const message = {};
+  const dialog = {
+    open: false,
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+    querySelector: selector => ({ addEventListener: (name, callback) => { controls[selector] = callback; } }),
+  };
+  let submit;
+  const document = {
+    addEventListener(name, callback) { if (name === 'submit') submit = callback; },
+    getElementById: id => ({ 'operation-confirmation': dialog, 'operation-confirmation-message': message })[id] ?? null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  const button = { dataset: {}, disabled: false };
+  let confirmedSubmissions = 0;
+  const form = {
+    dataset: { confirm: 'အတည်ပြုမည်လား။' },
+    querySelectorAll: () => [button],
+    requestSubmit(submitter) {
+      let prevented = false;
+      submit({ target: this, submitter, preventDefault: () => { prevented = true; } });
+      if (!prevented) confirmedSubmissions += 1;
+    },
+  };
+  vm.runInNewContext(fs.readFileSync('public/app.js', 'utf8'), { document });
+  form.requestSubmit(button);
+  assert.equal(dialog.open, true);
+  assert.equal(message.textContent, form.dataset.confirm);
+  controls['[data-confirmation-cancel]']();
+  assert.equal(dialog.open, false);
+  assert.equal(confirmedSubmissions, 0);
+  assert.equal(button.disabled, false);
+  form.requestSubmit(button);
+  controls['[data-confirmation-accept]']();
+  assert.equal(dialog.open, false);
+  assert.equal(confirmedSubmissions, 1);
+  assert.equal(button.disabled, true);
 });

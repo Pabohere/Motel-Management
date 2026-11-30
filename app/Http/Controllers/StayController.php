@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -55,7 +56,7 @@ class StayController extends Controller
             'request_key' => 'nullable|uuid', 'room_id' => 'required|integer|exists:rooms,id', 'guest_name' => 'required|string|max:150', 'gender' => ['required', Rule::in(array_keys(Stay::GENDERS))], 'phone' => 'required|string|max:40', 'notes' => 'nullable|string|max:2000',
             'check_in_at' => 'required|date|before_or_equal:now', 'expected_check_out_at' => 'required|date|after:check_in_at|after:now',
             'room_charge' => 'required|integer|min:0|max:100000000', 'deposit' => 'required|integer|min:0|max:100000000',
-            'method' => ['required', Rule::in(['cash', 'transfer', 'card'])],
+            'method' => ['required', Rule::in(array_keys(Payment::METHODS))],
             'payment_term' => ['required', Rule::in(['immediate', 'credit'])],
             'payment_receipt' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             ...StayOccupancy::rules($request->routeIs('stays.store')),
@@ -230,6 +231,17 @@ class StayController extends Controller
         ], 'inline');
     }
 
+    public function printReceipt(Request $request, Stay $stay, Payment $payment): View
+    {
+        abort_unless($payment->stay_id === $stay->id && $payment->amount > 0, 404);
+        abort_if($stay->trashed() && ! $request->user()->isManager(), 403);
+
+        $stay->load('room');
+        $payment->load('creator')->loadSum('reversals', 'amount');
+
+        return view('payments.receipt', compact('stay', 'payment'));
+    }
+
     public function paymentReceipt(Stay $stay, Payment $payment): StreamedResponse
     {
         abort_unless($payment->stay_id === $stay->id && $payment->receipt_path && Storage::disk('local')->exists($payment->receipt_path), 404);
@@ -268,8 +280,8 @@ class StayController extends Controller
         if (! $request->hasFile('payment_receipt')) {
             return null;
         }
-        if ($method !== 'transfer' || $amount === 0) {
-            throw ValidationException::withMessages(['payment_receipt' => __('ငွေလွှဲပြီးသော ပေးငွေအတွက်သာ ပြေစာတင်နိုင်ပါသည်။')]);
+        if (! in_array($method, Payment::RECEIPT_METHODS, true) || $amount === 0) {
+            throw ValidationException::withMessages(['payment_receipt' => __('ဘဏ်ငွေလွှဲနှင့် မိုဘိုင်းငွေပေးချေမှုအတွက် ပြေစာထည့်နိုင်ပါသည်။')]);
         }
         $path = $request->file('payment_receipt')->store('payment-receipts', 'local');
         if (! $path) {
@@ -281,7 +293,7 @@ class StayController extends Controller
 
     public function payment(Request $request, Stay $stay, FrontDesk $desk)
     {
-        $data = $request->validate(['amount' => 'required|integer|min:1|max:100000000', 'method' => ['required', Rule::in(['cash', 'transfer', 'card'])], 'note' => 'nullable|string|max:255', 'reference' => 'nullable|string|max:120', 'request_key' => 'nullable|uuid', 'payment_receipt' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120']);
+        $data = $request->validate(['amount' => 'required|integer|min:1|max:100000000', 'method' => ['required', Rule::in(array_keys(Payment::METHODS))], 'note' => 'nullable|string|max:255', 'reference' => 'nullable|string|max:120', 'request_key' => 'nullable|uuid', 'payment_receipt' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120']);
         $data['receipt_hash'] = $request->hasFile('payment_receipt') ? hash_file('sha256', $request->file('payment_receipt')->getRealPath()) : null;
         $receiptPath = $this->storeReceipt($request, (int) $data['amount'], $data['method']);
         unset($data['payment_receipt']);

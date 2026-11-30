@@ -1,28 +1,57 @@
 @extends('layouts.app')
 @section('title', __('အနှစ်ချုပ်'))
 @section('content')
-<h1 class="sr-only">{{ __('အနှစ်ချုပ်') }}</h1>
+<div class="page-heading dashboard-heading">
+    <div>
+        <h1>မင်္ဂလာပါ</h1>
+        <p class="muted">ယနေ့ · {{ now()->locale(app()->getLocale())->isoFormat('OD MMMM OY') }}</p>
+    </div>
+</div>
 <section class="frontdesk-tools" aria-label="{{ __('Front desk') }}">
-    <div class="quick-actions"><a class="btn secondary" href="{{ route('stays.index', ['status' => 'active']) }}">{{ __('Check-out') }}</a><a class="btn" href="{{ route('stays.create') }}">+ {{ __('Check-in') }}</a><a class="btn secondary" href="{{ route('reservations.create') }}">{{ __('New reservation') }}</a></div>
-    <form class="quick-search" method="get" action="{{ route('stays.index') }}"><label class="sr-only" for="quick-guest-search">{{ __('Find guest or room') }}</label><input id="quick-guest-search" name="q" type="search" maxlength="100" placeholder="{{ __('Name, phone or room number') }}"><button class="btn secondary">{{ __('ရှာမည်') }}</button></form>
+    <div class="quick-actions">
+        <a class="btn" href="{{ route('stays.create') }}">{{ __('ဧည့်သည် Check-in') }}</a>
+        <a class="btn secondary" href="{{ route('rooms.index') }}">အခန်းများ ကြည့်မည်</a>
+        <a class="btn secondary" href="#guest-list-heading">လက်ရှိတည်းခိုနေသူများ</a>
+        <a class="btn secondary" href="{{ route('reservations.create') }}">{{ __('New reservation') }}</a>
+    </div>
+    <form class="quick-search" method="get" action="{{ route('stays.index') }}">
+        <label class="sr-only" for="quick-guest-search">{{ __('Find guest or room') }}</label>
+        <input id="quick-guest-search" name="q" type="search" maxlength="100" placeholder="{{ __('Name, phone or room number') }}">
+        <button class="btn secondary">{{ __('Search') }}</button>
+    </form>
+</section>
+<section class="room-summary" aria-label="ယနေ့အနှစ်ချုပ်">
+    <div class="reference-metrics">
+        @foreach([
+            ['အားနေသောအခန်း', $counts['available'] ?? 0, 'home', route('rooms.index', ['status' => 'available']), 'ခန်း'],
+            ['ဧည့်သည်ရှိသောအခန်း', $counts['occupied'] ?? 0, 'users', route('rooms.index', ['status' => 'occupied']), 'ခန်း'],
+            ['ယနေ့ထွက်မည့်ဧည့်သည်', $departingGuestCount, 'calendar', route('stays.index', ['status' => 'active', 'attention' => 'departures']), 'ဦး'],
+            ['ယနေ့ရရှိငွေ', $received, 'wallet', route('reports.daily').'#receipts', 'ကျပ်'],
+        ] as [$label, $value, $icon, $href, $unit])
+            <a class="reference-metric" href="{{ $href }}">
+                <span class="metric-label">{{ $label }}</span>
+                <div class="metric-value"><strong>{{ \App\Services\MyanmarNumber::format($value) }}</strong><span>@include('icon', ['name' => $icon])</span></div>
+                <small>{{ $unit }}</small>
+            </a>
+        @endforeach
+    </div>
 </section>
 <section class="attention-panel" aria-labelledby="attention-heading">
     <h2 id="attention-heading">{{ __('Needs attention') }}</h2>
     <div class="attention-grid">
         <a href="{{ route('reservations.index', ['status' => 'booked', 'today' => 1]) }}"><strong>{{ $arrivals }}</strong><span>{{ __('Arrivals today') }}</span></a>
-        <a href="{{ route('stays.index', ['status' => 'active', 'attention' => 'departures']) }}"><strong>{{ $departures }}</strong><span>{{ __('Departures remaining today') }}</span></a>
+        <a href="{{ route('stays.index', ['status' => 'active']) }}"><span>{{ __('Check-out') }}</span></a>
         <a href="{{ route('stays.index', ['status' => 'active', 'attention' => 'overdue']) }}" @if($overdue) class="attention-warning" @endif><strong>{{ $overdue }}</strong><span>{{ __('Overdue checkouts') }}</span></a>
         <a href="{{ route('rooms.index', ['status' => 'dirty']) }}"><strong>{{ $counts['dirty'] ?? 0 }}</strong><span>{{ __('Rooms to clean') }}</span></a>
-        <a href="{{ route('stays.index') }}"><strong>{{ number_format($outstanding) }} K</strong><span>{{ __('Outstanding guest balances') }}</span></a>
+        <a href="{{ route('stays.index') }}"><strong>{{ \App\Services\MyanmarNumber::format($outstanding) }} ကျပ်</strong><span>{{ __('Outstanding guest balances') }}</span></a>
         <a href="{{ route('rooms.index', ['status' => 'cleaned']) }}"><strong>{{ $counts['cleaned'] ?? 0 }}</strong><span>{{ __('Waiting for inspection') }}</span></a>
     </div>
 </section>
-@include('rooms.summary', ['summaryRooms' => $rooms])
 <div class="dashboard-top">
     <section class="glass-panel room-map-panel" aria-labelledby="room-map-heading">
         <div class="glass-inner">
             <div class="panel-toolbar"><div class="panel-title"><span class="title-icon">@include('icon', ['name'=>'grid'])</span><h2 id="room-map-heading">{{ __('အခန်းအခြေအနေ') }}</h2><span class="count-pill">{{ $rooms->count() }}</span></div>
-                <label class="room-number-search"><span class="sr-only">{{ __('Find room') }}</span><input id="room-number-search" type="search" placeholder="{{ __('Room number') }}" maxlength="30"></label><div class="map-filter">@include('icon', ['name'=>'filter'])<select id="room-map-filter" aria-label="{{ __('အခန်းအခြေအနေ စစ်ရန်') }}"><option value="all">{{ __('အားလုံး') }}</option>@foreach(\App\Models\Room::STATUSES as $status=>$label)<option value="{{ $status }}">{{ __($label) }}</option>@endforeach</select></div>
+                <label class="room-number-search"><span class="sr-only">{{ __('Find room') }}</span><input id="room-number-search" type="search" placeholder="{{ __('Room number') }}" maxlength="30"></label><div class="map-filter">@include('icon', ['name'=>'filter'])<select id="room-map-filter" aria-label="{{ __('အခန်းအခြေအနေ စစ်ရန်') }}"><option value="all">{{ __('အားလုံး') }}</option>@foreach(\App\Models\Room::STATUSES as $status=>$label)<option value="{{ $status }}">{{ __($label) }}</option>@endforeach<option value="reserved">{{ __('Booking') }}</option></select></div>
             </div>
             <div class="floor-switch" role="group" aria-label="{{ __('အထပ်ရွေးရန်') }}">
                 <button type="button" class="floor-choice active" data-floor-filter="all" aria-pressed="true">{{ __('အထပ်အားလုံး') }}</button>
@@ -54,12 +83,6 @@
     </section>
 
 </div>
-<div class="daily-strip">
-    <div><span>{{ __('ယနေ့ Check-in') }}</span><strong>{{ $checkIns }}</strong></div>
-    <div><span>{{ __('ယနေ့ Check-out') }}</span><strong>{{ $checkOuts }}</strong></div>
-    <div><span>{{ __('ယနေ့ လက်ခံရရှိငွေ') }}</span><strong>{{ number_format($received) }} <small>MMK</small></strong></div>
-    <a href="{{ route('reports.daily') }}">{{ __('နေ့စဉ်စာရင်း') }} →</a>
-</div>
 @if($rooms->whereIn('status', ['dirty', 'cleaning', 'cleaned', 'inspected'])->isNotEmpty())
 <div class="cleaning-bar"><span>{{ __('Housekeeping') }}</span><div>@foreach($rooms->whereIn('status', ['dirty', 'cleaning', 'cleaned', 'inspected']) as $room)<div><strong>{{ $room->number }}</strong> @include('rooms.housekeeping-action')</div>@endforeach</div></div>
 @endif
@@ -76,14 +99,14 @@
                 <td><a class="guest-name" href="{{ route('stays.show', $stay) }}"><span class="guest-avatar">{{ mb_substr($stay->guest_name,0,1) }}</span><strong>{{ $stay->guest_name }}</strong></a></td>
                 <td>{{ isset(\App\Models\Stay::GENDERS[$stay->gender]) ? __(\App\Models\Stay::GENDERS[$stay->gender]) : '—' }}</td>
                 <td><span class="room-pill">{{ $stay->room->number }}</span></td>
-                <td><span class="date-cell">{{ $stay->check_in_at->format('d M Y') }}<small>{{ $stay->check_in_at->format('H:i') }}</small></span></td>
-                <td class="guest-checkout"><div class="checkout-stack"><span class="date-cell">{{ $stay->expected_check_out_at->format('d M Y') }}<small>{{ $stay->expected_check_out_at->format('H:i') }}</small></span>@if($stay->expected_check_out_at->isPast())<span class="badge dirty" title="{{ __('ထွက်ရန်သတ်မှတ်ချိန် ကျော်လွန်ပြီးဖြစ်သည်။') }}">{{ __('ထွက်ရန်ချိန်ကျော်') }}</span>@endif</div></td>
-                <td>{{ $stay->phone }}</td><td><strong class="{{ $stay->balance > 0 ? 'balance-due' : '' }}">{{ number_format($stay->balance) }} <small class="inline-currency">K</small></strong></td>
+                <td><span class="date-cell">{{ $stay->check_in_at->locale('my')->isoFormat('OD MMM OY') }}<small>{{ $stay->check_in_at->format('H:i') }}</small></span></td>
+                <td class="guest-checkout"><div class="checkout-stack"><span class="date-cell">{{ $stay->expected_check_out_at->locale('my')->isoFormat('OD MMM OY') }}<small>{{ $stay->expected_check_out_at->format('H:i') }}</small></span>@if($stay->expected_check_out_at->isPast())<span class="badge dirty" title="{{ __('ထွက်ရန်သတ်မှတ်ချိန် ကျော်လွန်ပြီးဖြစ်သည်။') }}">{{ __('ထွက်ရန်ချိန်ကျော်') }}</span>@endif</div></td>
+                <td>{{ $stay->phone }}</td><td><strong class="{{ $stay->balance > 0 ? 'balance-due' : '' }}">{{ \App\Services\MyanmarNumber::format($stay->balance) }} <small class="inline-currency">ကျပ်</small></strong></td>
             </tr>
             @endforeach
             <tr id="guest-empty-row" @if($activeStays->isNotEmpty()) hidden @endif><td colspan="7" class="empty">{{ $activeStays->isEmpty() ? __('လက်ရှိ တည်းခိုသူ မရှိသေးပါ။') : __('ရှာဖွေမှုနှင့်ကိုက်ညီသော ဧည့်သည် မရှိပါ။') }}</td></tr>
         </tbody></table></div>
-        <div class="booking-footer"><span>{{ $activeStays->count() }} {{ __('ဦး') }} · {{ __('လက်ရှိ တည်းခိုမှုမှတ်တမ်း') }}</span><a href="{{ route('stays.index') }}">{{ __('ဧည့်သည်စာရင်း အားလုံး') }}</a></div>
+        <div class="booking-footer"><span>{{ \App\Services\MyanmarNumber::format($activeStays->sum('guest_count')) }} {{ __('ဦး') }}</span><a href="{{ route('stays.index') }}">{{ __('ဧည့်သည်စာရင်း အားလုံး') }}</a></div>
     </div>
 </section>
 @endsection

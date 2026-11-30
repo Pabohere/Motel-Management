@@ -1,5 +1,15 @@
 @extends('layouts.app')
 @section('title', __('Reports'))
 @section('content')
-<h1>{{ __('Reports') }}</h1><div class="two-columns"><a class="panel" href="{{ route('reports.daily') }}"><h2>{{ __('နေ့စဉ်စာရင်း') }}</h2><p>{{ __('Review daily receipts and expenses.') }}</p></a>@if(auth()->user()->isManager())<a class="panel" href="{{ route('reports.monthly') }}"><h2>{{ __('လစဉ်စာရင်း') }}</h2><p>{{ __('Monthly results, financial statements and exports.') }}</p></a>@endif</div>
+<h1>{{ __('Reports') }}</h1>
+<div class="two-columns report-shortcuts">
+    <a class="panel" href="{{ route('reports.daily') }}#guest-movements">ယနေ့ဧည့်သည်ဝင်/ထွက်စာရင်း</a>
+    <a class="panel" href="{{ route('reports.daily') }}#receipts">ယနေ့ရရှိငွေ</a>
+    @if(auth()->user()->isManager())
+        <a class="panel" href="{{ route('reports.monthly') }}#monthly-receipts">လစဉ်ရရှိငွေ</a>
+    @endif
+    <a class="panel" href="{{ route('reports.daily') }}#room-usage">အခန်းအသုံးပြုမှုစာရင်း</a>
+    <a class="panel" href="{{ route('reports.daily') }}#unpaid">မပေးရသေးသောငွေစာရင်း</a>
+    <a class="panel" href="{{ route('stays.index', ['status' => 'completed']) }}">ယခင်တည်းခိုမှုမှတ်တမ်း</a>
+</div>
 @endsection

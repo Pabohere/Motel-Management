@@ -1,5 +1,5 @@
 'use strict';
-const OFFLINE_CACHE = 'motel-offline-v1';
+const OFFLINE_CACHE = 'motel-offline-v2';
 const OFFLINE_PAGE = '/offline.html';
 const PUBLIC_FILES = [OFFLINE_PAGE, '/icons/motel-192.png', '/icons/motel-512.png'];
 

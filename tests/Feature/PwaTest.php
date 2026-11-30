@@ -32,7 +32,7 @@ class PwaTest extends TestCase
         $appleIcon = getimagesize(public_path('icons/motel-180.png'));
         $this->assertSame([180, 180], [$appleIcon[0], $appleIcon[1]]);
         $offline = file_get_contents(public_path('offline.html'));
-        $this->assertStringContainsString('Try again', $offline);
+        $this->assertStringContainsString('ပြန်ကြိုးစားမည်', $offline);
         $this->assertStringNotContainsString('<script', $offline);
         $this->assertStringNotContainsString('<form', $offline);
     }

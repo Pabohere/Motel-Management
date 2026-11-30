@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Models\Room;
 use App\Models\Stay;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class FrontDesk
@@ -86,7 +87,7 @@ class FrontDesk
 
     public function payment(Stay $stay, array $data): Payment
     {
-        $data = validator($data, ['amount' => 'required|integer|min:1|max:100000000', 'method' => 'required|in:cash,transfer,card', 'note' => 'nullable|string|max:255', 'reference' => 'nullable|string|max:120', 'request_key' => 'nullable|uuid', 'receipt_path' => 'nullable|string', 'receipt_hash' => 'nullable|string'])->validate();
+        $data = validator($data, ['amount' => 'required|integer|min:1|max:100000000', 'method' => ['required', Rule::in(array_keys(Payment::METHODS))], 'note' => 'nullable|string|max:255', 'reference' => 'nullable|string|max:120', 'request_key' => 'nullable|uuid', 'receipt_path' => 'nullable|string', 'receipt_hash' => 'nullable|string'])->validate();
         $data['amount'] = (int) $data['amount'];
 
         return DB::transaction(function () use ($stay, $data): Payment {
@@ -183,6 +184,7 @@ class FrontDesk
             }
             if ($status === 'cleaned') {
                 $changes['cleaned_at'] = now();
+                $changes['status'] = 'available';
             }
             if ($status === 'inspected') {
                 $changes['inspected_at'] = now();

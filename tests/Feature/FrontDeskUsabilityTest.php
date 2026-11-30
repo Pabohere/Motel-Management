@@ -29,7 +29,7 @@ class FrontDeskUsabilityTest extends TestCase
         $this->staff = User::factory()->create(['role' => 'staff']);
         $this->room = Room::create(['number' => '101', 'floor_id' => Floor::create(['number' => 1])->id,
             'room_type_id' => RoomType::create(['name' => 'Standard'])->id, 'rate' => 35000]);
-        $this->actingAs($this->staff)->withSession(['locale' => 'en']);
+        $this->actingAs($this->staff);
     }
 
     public function test_dashboard_actions_precede_metrics_and_room_links_always_open_room_details(): void
@@ -52,23 +52,26 @@ class FrontDeskUsabilityTest extends TestCase
         $late = $this->stay('Overdue', now()->subMinute());
         $this->stay('Tomorrow', today()->addDay()->setTime(12, 0));
         $this->stay('Completed', now()->subHour())->update(['check_out_at' => now()]);
-        $booking = ['room_id' => $this->room->id, 'guest_name' => 'Arrival', 'gender' => 'female', 'phone' => '09',
+        $reservedRoom = $this->room->replicate()->fill(['number' => '102']);
+        $reservedRoom->save();
+        $booking = ['room_id' => $reservedRoom->id, 'guest_name' => 'Arrival', 'gender' => 'female', 'phone' => '09',
             'arrival_at' => now()->addHours(2), 'departure_at' => today()->addDay(), 'room_charge' => 35000, 'status' => 'booked', 'created_by' => $this->staff->id];
         $arrival = Reservation::create($booking);
         Reservation::create([...$booking, 'status' => 'cancelled']);
         Reservation::create([...$booking, 'arrival_at' => today()->addDay()]);
         $this->get(route('reservations.index', ['status' => 'booked', 'today' => 1]))->assertOk()->assertViewHas('reservations', fn ($reservations) => $reservations->modelKeys() === [$arrival->id]);
-        $this->get(route('dashboard'))->assertOk()->assertViewHas('arrivals', 1)->assertViewHas('departures', 1)->assertViewHas('overdue', 1);
+        $this->get(route('rooms.index', ['status' => 'reserved']))->assertOk()->assertViewHas('rooms', fn ($rooms) => $rooms->modelKeys() === [$reservedRoom->id])->assertSee('ကြိုတင်မှာထားသည်');
+        $this->get(route('dashboard'))->assertOk()->assertViewHas('departingGuestCount', 1)->assertViewHas('arrivals', 1)->assertViewHas('departures', 1)->assertViewHas('overdue', 1);
         $this->get(route('stays.index', ['attention' => 'departures']))->assertOk()->assertViewHas('stays', fn ($stays) => $stays->modelKeys() === [$due->id]);
         $this->get(route('stays.index', ['attention' => 'overdue']))->assertOk()->assertViewHas('stays', fn ($stays) => $stays->modelKeys() === [$late->id]);
     }
 
     public function test_guest_search_matches_room_number_and_distinguishes_empty_results(): void
     {
-        $this->get(route('stays.index'))->assertOk()->assertSee('No guests yet')->assertDontSee('No matching guests');
+        $this->get(route('stays.index'))->assertOk()->assertSee(__('No guests yet'))->assertDontSee(__('No matching guests'));
         $stay = $this->stay('Guest by room', today()->addDay());
         $this->get(route('stays.index', ['q' => '101']))->assertOk()->assertViewHas('stays', fn ($stays) => $stays->modelKeys() === [$stay->id]);
-        $this->get(route('stays.index', ['q' => 'missing']))->assertOk()->assertSee('No matching guests')->assertSee('Clear filters')->assertDontSee('No guests yet');
+        $this->get(route('stays.index', ['q' => 'missing']))->assertOk()->assertSee(__('No matching guests'))->assertSee(__('Clear filters'))->assertDontSee(__('No guests yet'));
     }
 
     public function test_forms_preserve_submitted_manual_charge_and_share_price_summary(): void
@@ -76,7 +79,7 @@ class FrontDeskUsabilityTest extends TestCase
         foreach (['stays.create', 'reservations.create'] as $route) {
             $this->withSession(['_old_input' => ['room_charge' => '42000']])->get(route($route))->assertOk()
                 ->assertSee('id="price-summary"', false)->assertSee('data-manual="true"', false)->assertSee('value="42000"', false)
-                ->assertSee('Manual price override.');
+                ->assertSee(__('Manual price override. Date and room changes will keep your entered charge.'));
         }
     }
 

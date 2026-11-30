@@ -18,7 +18,7 @@ class RoomController extends Controller
     public function index(Request $request)
     {
         $data = $request->validate([
-            'status' => ['nullable', Rule::in([...array_keys(Room::STATUSES), 'archived'])],
+            'status' => ['nullable', Rule::in([...array_keys(Room::STATUSES), 'reserved', 'archived'])],
             'floor_id' => ['nullable', 'integer', Rule::exists('floors', 'id')],
         ]);
         $status = $data['status'] ?? null;
@@ -28,7 +28,8 @@ class RoomController extends Controller
         }
         $rooms = Room::query()
             ->when($status === 'archived', fn ($q) => $q->onlyTrashed())
-            ->when($status && $status !== 'archived', fn ($q) => $q->where('status', $status))
+            ->when($status === 'reserved', fn ($q) => $q->whereDoesntHave('activeStay')->whereHas('reservations', fn ($reservation) => $reservation->where('status', 'booked')))
+            ->when(isset(Room::STATUSES[$status]), fn ($q) => $q->where('rooms.status', $status))
             ->when($floorId, fn ($q) => $q->where('rooms.floor_id', $floorId))
             ->join('floors', 'floors.id', '=', 'rooms.floor_id')
             ->orderBy('floors.number')->orderBy('rooms.number')->select('rooms.*')->get();

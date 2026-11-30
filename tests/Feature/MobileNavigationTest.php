@@ -12,15 +12,15 @@ class MobileNavigationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_manager_gets_bottom_navigation_and_current_monthly_page_in_the_more_menu(): void
+    public function test_manager_gets_five_primary_tabs_and_a_separate_utility_menu(): void
     {
         $manager = User::factory()->create(['role' => 'manager']);
         $response = $this->actingAs($manager)->get(route('reports.monthly'))->assertOk();
         $xpath = $this->navigation($response->getContent());
-        $this->assertSame(4, $xpath->query('//nav[@class="mobile-bottom-nav"]/a')->length);
-        $this->assertSame(1, $xpath->query('//nav[@class="mobile-bottom-nav"]/button[contains(@class,"active")][@aria-controls="mobile-menu"]')->length);
-        $this->assertSame(route('reports.index'), $xpath->query('//dialog[@id="mobile-menu"]//a[@aria-current="page"]')->item(0)->getAttribute('href'));
-        foreach (['reports.index', 'settings', 'payments.index', 'password.edit'] as $route) {
+        $this->assertSame(5, $xpath->query('//nav[@class="mobile-bottom-nav"]/a')->length);
+        $this->assertSame(1, $xpath->query('//header//button[@aria-controls="mobile-menu"]')->length);
+        $this->assertSame(route('reports.index'), $xpath->query('//nav[@class="mobile-bottom-nav"]/a[@aria-current="page"]')->item(0)->getAttribute('href'));
+        foreach (['reservations.index', 'settings', 'password.edit'] as $route) {
             $this->assertSame(1, $xpath->query('//dialog[@id="mobile-menu"]//a[@href="'.route($route).'"]')->length);
         }
         $this->assertSame(1, $xpath->query('//dialog[@id="mobile-menu"]//form[@action="'.route('logout').'"]//input[@name="_token"]')->length);
@@ -35,7 +35,7 @@ class MobileNavigationTest extends TestCase
         foreach (['reports.monthly', 'users.index', 'audit.index'] as $route) {
             $this->assertSame(0, $xpath->query('//dialog[@id="mobile-menu"]//a[@href="'.route($route).'"]')->length);
         }
-        $this->assertSame(1, $xpath->query('//dialog[@id="mobile-menu"]//a[@href="'.route('reports.index').'"]')->length);
+        $this->assertSame(1, $xpath->query('//nav[@class="mobile-bottom-nav"]/a[@href="'.route('reports.index').'"]')->length);
         $this->assertSame(0, $xpath->query('//nav[@class="mobile-bottom-nav"]/button[contains(@class,"active")]')->length);
     }
 

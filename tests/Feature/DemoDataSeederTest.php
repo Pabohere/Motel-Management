@@ -105,7 +105,7 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(0, $stay->extraBeds()->whereNull('returned_at')->count());
         $room = $stay->room;
         $this->assertSame('dirty', $room->fresh()->status);
-        foreach (['cleaning', 'cleaned', 'inspected', 'available'] as $status) {
+        foreach (['cleaning', 'cleaned'] as $status) {
             $this->patch(route('rooms.status', $room), ['status' => $status])->assertSessionHasNoErrors();
         }
         $this->assertSame('available', $room->fresh()->status);

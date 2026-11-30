@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="my">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; @isset($printNonce)script-src 'nonce-{{ $printNonce }}'@endisset">
-    <title>{{ config('app.name') }} · {{ $month }} · Financial Statements</title>
+    <title>{{ config('app.name') }} · {{ $month }} · ဘဏ္ဍာရေးရှင်းတမ်း</title>
     <style>
         @font-face { font-family: Statement; src: url(data:font/ttf;base64,{{ $embeddedFont }}) format('truetype'); font-weight: 100 900; }
         @page { size: A4; margin: 14mm 16mm; }
@@ -44,7 +44,7 @@
 </head>
 <body>
     @isset($printNonce)
-    <div class="print-toolbar"><button type="button" id="save-pdf">Print / Save as PDF</button><p>{{ __('Print dialog တွင် Save as PDF ကို ရွေးပြီး သိမ်းပါ။') }}</p></div>
+    <div class="print-toolbar"><button type="button" id="save-pdf">စာရွက်ထုတ်မည် / PDF သိမ်းဆည်းမည်</button><p>{{ __('Print dialog တွင် Save as PDF ကို ရွေးပြီး သိမ်းပါ။') }}</p></div>
     <script nonce="{{ $printNonce }}">document.getElementById('save-pdf').addEventListener('click', () => window.print());</script>
     @endisset
     @foreach($templateSheets as $sheet)

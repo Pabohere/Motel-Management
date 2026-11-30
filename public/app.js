@@ -1,19 +1,43 @@
 "use strict";
-document.querySelectorAll('form').forEach(form => {
-  form.addEventListener('submit', event => {
-    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) { event.preventDefault(); return; }
-    // Disabled submit buttons are omitted from the request, including the language choice.
-    if (event.submitter?.name) {
-      const submittedValue = document.createElement('input');
-      submittedValue.type = 'hidden';
-      submittedValue.name = event.submitter.name;
-      submittedValue.value = event.submitter.value;
-      submittedValue.dataset.submittedValue = "true";
-      form.appendChild(submittedValue);
-    }
-    const buttons = form.querySelectorAll('button[type="submit"], button:not([type])');
-    buttons.forEach(button => { if (!button.disabled) { button.dataset.submissionDisabled = "true"; button.disabled = true; } });
+const confirmationDialog = document.getElementById('operation-confirmation');
+const confirmedForms = new WeakSet();
+let pendingConfirmation;
+if (typeof confirmationDialog?.showModal === 'function') {
+  confirmationDialog.querySelector('[data-confirmation-cancel]').addEventListener('click', () => confirmationDialog.close());
+  confirmationDialog.querySelector('[data-confirmation-accept]').addEventListener('click', () => {
+    const {form, submitter} = pendingConfirmation;
+    confirmationDialog.close();
+    confirmedForms.add(form);
+    if (submitter) form.requestSubmit(submitter);
+    else form.requestSubmit();
+    confirmedForms.delete(form);
   });
+}
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (form.dataset.confirm && !confirmedForms.delete(form)) {
+    if (typeof confirmationDialog?.showModal === 'function') {
+      event.preventDefault();
+      if (!confirmationDialog.open) {
+        pendingConfirmation = {form, submitter: event.submitter};
+        document.getElementById('operation-confirmation-message').textContent = form.dataset.confirm;
+        confirmationDialog.showModal();
+      }
+      return;
+    }
+    if (!window.confirm(form.dataset.confirm)) { event.preventDefault(); return; }
+  }
+  // Disabled submit buttons are omitted from the request.
+  if (event.submitter?.name) {
+    const submittedValue = document.createElement('input');
+    submittedValue.type = 'hidden';
+    submittedValue.name = event.submitter.name;
+    submittedValue.value = event.submitter.value;
+    submittedValue.dataset.submittedValue = "true";
+    form.appendChild(submittedValue);
+  }
+  const buttons = form.querySelectorAll('button[type="submit"], button:not([type])');
+  buttons.forEach(button => { if (!button.disabled) { button.dataset.submissionDisabled = "true"; button.disabled = true; } });
 });
 const room = document.getElementById('room-select');
 const checkIn = document.getElementById('check-in');
@@ -106,13 +130,27 @@ document.querySelectorAll('[data-companions]').forEach(section => {
   const rows = section.querySelector('[data-companion-rows]');
   const template = section.querySelector('[data-companion-template]');
   let nextIndex = Math.max(-1, ...Array.from(rows.querySelectorAll('input[name]')).map(input => Number(input.name.match(/companions\[(\d+)\]/)?.[1] ?? -1))) + 1;
+  const guestCount = section.querySelector('[data-choose-guest-count]');
+  const addCompanion = () => rows.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', String(nextIndex++)));
   const refreshCount = () => {
     const count = rows.querySelectorAll('[data-companion-row]').length + 1;
+    if (guestCount) guestCount.value = String(count);
     section.querySelector('[data-guest-count]').textContent = `${count} ${document.documentElement.lang === 'my' ? 'ဦး (အဓိကဆက်သွယ်သူအပါအဝင်)' : 'guests including the primary contact'}`;
   };
   section.querySelector('[data-add-companion]').addEventListener('click', () => {
     if (rows.querySelectorAll('[data-companion-row]').length >= 49) return;
-    rows.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', String(nextIndex++)));
+    addCompanion();
+    refreshCount();
+  });
+  guestCount?.addEventListener('change', () => {
+    const existing = Array.from(rows.querySelectorAll('[data-companion-row]'));
+    const desired = Number(guestCount.value) - 1;
+    const removed = existing.slice(desired);
+    const hasEnteredDetails = removed.some(row => Array.from(row.querySelectorAll('input, select')).some(field => field.value && (field.tagName !== 'SELECT' || field.selectedIndex !== 0)));
+    if (!hasEnteredDetails || window.confirm(guestCount.dataset.reduceConfirm)) {
+      removed.forEach(row => row.remove());
+      for (let index = existing.length; index < desired; index += 1) addCompanion();
+    }
     refreshCount();
   });
   rows.addEventListener('click', event => {
@@ -134,7 +172,10 @@ function filterRoomMap() {
   document.querySelectorAll('[data-floor-group]').forEach(group => {
     let visibleOnFloor = 0;
     group.querySelectorAll('[data-room-status]').forEach(tile => {
-      tile.hidden = (roomMapFilter.value !== 'all' && tile.dataset.roomStatus !== roomMapFilter.value)
+      const matchesStatus = roomMapFilter.value === 'reserved'
+        ? tile.hasAttribute('data-room-reserved')
+        : roomMapFilter.value === 'all' || tile.dataset.roomStatus === roomMapFilter.value;
+      tile.hidden = !matchesStatus
         || (roomNumberSearch && !tile.dataset.roomNumber.toLocaleLowerCase().includes(roomNumberSearch.value.trim().toLocaleLowerCase()));
       if (!tile.hidden) visibleOnFloor += 1;
     });
@@ -272,6 +313,21 @@ document.querySelectorAll('form[data-live-filter]').forEach(form => {
   }));
 });
 
+document.querySelectorAll('[data-identity-picker]').forEach(picker => {
+  const inputs = Array.from(picker.querySelectorAll('input[type="file"]'));
+  const output = picker.querySelector('[data-identity-count]');
+  const limit = Number(picker.dataset.fileLimit);
+  const number = new Intl.NumberFormat('my-MM');
+  const fileCount = () => inputs.reduce((total, input) => total + input.files.length, 0);
+  inputs.forEach(input => input.addEventListener('change', () => {
+    if (fileCount() > limit) {
+      input.value = '';
+      window.alert(`စုစုပေါင်း ${number.format(limit)} ဖိုင်အထိသာ ထည့်နိုင်ပါသည်။`);
+    }
+    output.textContent = fileCount() ? `${number.format(fileCount())} ဖိုင် ရွေးထားသည်` : '';
+  }));
+});
+
 document.querySelectorAll('input[data-max-files]').forEach(input => {
   input.addEventListener('change', () => {
     const remaining = Number(input.dataset.maxFiles);
@@ -289,8 +345,9 @@ document.querySelectorAll('[data-payment-method]').forEach(select => {
   const receipt = form?.querySelector('[data-receipt-field]');
   if (!receipt) return;
   const amount = form.querySelector('input[name="deposit"], input[name="amount"]');
+  const receiptMethods = (select.dataset.receiptMethods || 'transfer').split(',');
   const refresh = () => {
-    receipt.hidden = select.value !== 'transfer' || Number(amount?.value) <= 0;
+    receipt.hidden = !receiptMethods.includes(select.value) || Number(amount?.value) <= 0;
     if (receipt.hidden) receipt.querySelector('input').value = '';
   };
   select.addEventListener('change', refresh);
@@ -371,7 +428,12 @@ const checkinForm = document.getElementById('check-in-form');
 function refreshCheckinReview() {
   if (!checkinForm) return;
   const guest = checkinForm.querySelector('[name="guest_name"]');
-  const fields = { guest: guest?.value.trim() || '—', room: room?.selectedOptions[0]?.textContent || '—', dates: `${checkIn?.value.replace('T', ' ') || '—'} → ${checkOut?.value.replace('T', ' ') || '—'}` };
+  const date = new Intl.DateTimeFormat('my-MM', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'});
+  const formatDate = field => {
+    const value = new Date(`${field?.value ?? ''}Z`);
+    return field?.value && !Number.isNaN(value.getTime()) ? date.format(value) : '—';
+  };
+  const fields = { guest: guest?.value.trim() || '—', room: room?.value ? room.selectedOptions[0].textContent : '—', dates: `${formatDate(checkIn)} → ${formatDate(checkOut)}` };
   Object.entries(fields).forEach(([key, value]) => { const output = checkinForm.querySelector(`[data-review-${key}]`); if (output) output.textContent = value; });
 }
 checkinForm?.addEventListener('input', refreshCheckinReview);
@@ -384,4 +446,8 @@ document.querySelectorAll('[data-payment-balance]').forEach(form => {
   const update = () => { if (output) output.textContent = Number.isInteger(amount.valueAsNumber) ? new Intl.NumberFormat(document.documentElement.lang === 'my' ? 'my-MM' : 'en').format(Number(form.dataset.paymentBalance) - amount.valueAsNumber) : '—'; };
   amount.addEventListener('input', update);
   update();
+});
+
+document.querySelectorAll('[data-print]').forEach(button => {
+  button.addEventListener('click', () => window.print());
 });

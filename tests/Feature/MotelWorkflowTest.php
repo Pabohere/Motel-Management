@@ -90,11 +90,6 @@ class MotelWorkflowTest extends TestCase
         foreach (['cleaning', 'cleaned'] as $status) {
             $this->patch(route('rooms.status', $this->room), compact('status'))->assertSessionHasNoErrors();
         }
-        $manager = User::factory()->create(['role' => 'manager']);
-        $this->actingAs($manager);
-        foreach (['inspected', 'available'] as $status) {
-            $this->patch(route('rooms.status', $this->room), compact('status'))->assertSessionHasNoErrors();
-        }
         $this->assertSame('available', $this->room->fresh()->status);
         $this->assertDatabaseHas('audit_logs', ['action' => 'room.cleaned', 'user_id' => $this->staff->id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'payment.created', 'user_id' => $this->staff->id]);
@@ -222,7 +217,7 @@ class MotelWorkflowTest extends TestCase
         $this->assertSoftDeleted('rooms', ['id' => $this->room->id]);
         $this->get(route('rooms.index'))->assertDontSee('အခန်း 101');
         $this->get(route('rooms.index', ['status' => 'archived']))->assertOk()->assertSee('101');
-        $this->get(route('rooms.show', $this->room))->assertOk()->assertSee('Archive');
+        $this->get(route('rooms.show', $this->room))->assertOk()->assertSee('သိမ်း');
         $this->post(route('rooms.restore', $this->room))->assertSessionHasNoErrors();
         $this->assertSame(1, Room::count());
         $this->assertDatabaseHas('audit_logs', ['action' => 'room.archived']);
@@ -258,7 +253,7 @@ class MotelWorkflowTest extends TestCase
         $this->assertSoftDeleted('stays', ['id' => $stay->id]);
         $this->get(route('stays.index'))->assertDontSee('Corrected Guest');
         $this->get(route('stays.index', ['status' => 'archived']))->assertOk()->assertSee('Corrected Guest');
-        $this->get(route('stays.show', $stay))->assertOk()->assertSee('Archive');
+        $this->get(route('stays.show', $stay))->assertOk()->assertSee('သိမ်း');
         $this->get(route('stays.identity.show', [$stay, $document]))->assertOk();
         Storage::disk('local')->assertExists($document->path);
         $this->delete(route('rooms.destroy', $this->room))->assertSessionHasNoErrors();
@@ -468,14 +463,13 @@ class MotelWorkflowTest extends TestCase
         $this->assertNotNull($older->id);
     }
 
-    public function test_language_switch_defaults_to_myanmar_and_persists_english(): void
+    public function test_myanmar_is_used_even_for_a_session_that_previously_selected_english(): void
     {
-        $this->actingAs($this->staff)->get(route('dashboard'))->assertOk()->assertSee('<html lang="my">', false);
-        $this->post(route('locale.update'), ['locale' => 'en'])->assertSessionHas('locale', 'en');
-        $this->get(route('dashboard'))->assertOk()->assertSee('<html lang="en">', false)->assertSee('Current guests');
-        $this->get(route('rooms.index'))->assertOk()->assertSee('All floors');
-        $this->post(route('locale.update'), ['locale' => 'fr'])->assertSessionHasErrors('locale');
-        $this->get(route('dashboard'))->assertSee('<html lang="en">', false);
+        $this->actingAs($this->staff)->withSession(['locale' => 'en'])
+            ->get(route('dashboard'))->assertOk()
+            ->assertSee('<html lang="my">', false)
+            ->assertSee('မင်္ဂလာပါ')
+            ->assertDontSee('language-switch', false);
     }
 
     public function test_manager_can_rename_floor_and_room_type_without_changing_room_links(): void
@@ -541,11 +535,9 @@ class MotelWorkflowTest extends TestCase
     public function test_overview_localizes_standard_room_types_and_actions_in_myanmar(): void
     {
         $this->actingAs($this->staff)->withSession(['locale' => 'my'])->get(route('dashboard'))->assertOk()
-            ->assertSee('<h1 class="sr-only">အနှစ်ချုပ်</h1>', false)
-            ->assertSee('အမှောင်စနစ်')->assertSee('ပုံမှန်အခန်း')->assertSee('ဧည့်သည်ဝင်ရန်')
+            ->assertSee('<h1>မင်္ဂလာပါ</h1>', false)
+            ->assertSee('အမှောင်စနစ်')->assertSee('ပုံမှန်အခန်း')->assertSee('ဧည့်သည်လက်ခံမည်')
             ->assertDontSee('Dark mode')->assertDontSee('Standard')->assertDontSee('+ Check-in');
-        $this->withSession(['locale' => 'en'])->get(route('dashboard'))->assertOk()
-            ->assertSee('<h1 class="sr-only">Overview</h1>', false)->assertSee('Dark mode')->assertSee('Standard');
     }
 
     public function test_reservation_blocks_overlaps_and_converts_to_a_stay_on_check_in(): void

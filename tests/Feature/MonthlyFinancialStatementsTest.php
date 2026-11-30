@@ -203,7 +203,7 @@ class MonthlyFinancialStatementsTest extends TestCase
         $this->actingAs($this->manager);
         $this->post(route('financial-entries.store'), ['entry_date' => '2026-11-01', 'debit_account' => 'cash', 'credit_account' => 'opening_equity', 'amount' => 9000, 'is_opening' => 1, 'description' => '=SUM(A1:A2)'])->assertSessionHasNoErrors();
         $this->get(route('reports.monthly', ['month' => '2026-11']))->assertOk()
-            ->assertSee('Balance Sheet')->assertSee('P&amp;L', false)->assertSee('Cash Flow')
+            ->assertSee('လက်ကျန်ရှင်းတမ်း')->assertSee('အရှုံးအမြတ်စာရင်း')->assertSee('ငွေသားဝင်ထွက်စာရင်း')
             ->assertDontSee('standard-statement-table', false);
         $csv = $this->get(route('reports.monthly.export', ['month' => '2026-11']))->assertOk()->streamedContent();
         $this->assertStringContainsString('Balance Sheet', $csv);
@@ -317,7 +317,7 @@ class MonthlyFinancialStatementsTest extends TestCase
     public function test_pdf_uses_printable_template_when_hosting_has_no_browser(): void
     {
         config(['services.pdf.chrome_binary' => '/missing-chrome-for-test']);
-        $this->actingAs($this->manager)->get(route('reports.monthly.pdf', ['month' => '2026-11']))->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertSee('Print / Save as PDF')->assertSee('STATEMENT OF FINANCIAL POSITION')->assertSee('STATEMENT OF PROFIT OR LOSS')->assertSee('STATEMENT OF CASH FLOWS')->assertSee('script-src');
+        $this->actingAs($this->manager)->get(route('reports.monthly.pdf', ['month' => '2026-11']))->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertSee('စာရွက်ထုတ်မည် / PDF သိမ်းဆည်းမည်')->assertSee('STATEMENT OF FINANCIAL POSITION')->assertSee('STATEMENT OF PROFIT OR LOSS')->assertSee('STATEMENT OF CASH FLOWS')->assertSee('script-src');
     }
 
     public function test_template_separates_recorded_salary_without_double_counting_operating_expenses(): void

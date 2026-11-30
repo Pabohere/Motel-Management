@@ -14,16 +14,7 @@ use App\Http\Controllers\RoomController;
 use App\Http\Controllers\StayController;
 use App\Http\Controllers\StayExtraBedController;
 use App\Http\Controllers\UserController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Validation\Rule;
-
-Route::post('/locale', function (Request $request) {
-    $data = $request->validate(['locale' => ['required', Rule::in(['my', 'en'])]]);
-    $request->session()->put('locale', $data['locale']);
-
-    return back();
-})->middleware('throttle:20,1')->name('locale.update');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'login'])->name('login');
@@ -53,6 +44,7 @@ Route::middleware(['auth', 'active', 'private'])->group(function () {
     Route::get('/stays/{stay}/edit', [StayController::class, 'edit'])->name('stays.edit');
     Route::get('/stays/{stay}/identity', [StayController::class, 'identityDocument'])->withTrashed()->name('stays.identity');
     Route::get('/stays/{stay}/identity/{document}', [StayController::class, 'identityDocument'])->withTrashed(['stay'])->name('stays.identity.show');
+    Route::get('/stays/{stay}/payments/{payment}/print', [StayController::class, 'printReceipt'])->withTrashed()->name('stays.payments.print');
     Route::get('/stays/{stay}/payments/{payment}/receipt', [StayController::class, 'paymentReceipt'])->withTrashed()->name('stays.payments.receipt');
     Route::put('/stays/{stay}', [StayController::class, 'update'])->name('stays.update');
     Route::post('/stays/{stay}/extra-beds', [StayExtraBedController::class, 'store'])->name('stays.extra-beds.store');

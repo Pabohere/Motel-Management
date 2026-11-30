@@ -1,14 +1,14 @@
 @extends('layouts.app')
 @section('title', __('ဧည့်သည်စာရင်း'))
 @section('content')
-<div class="page-heading"><div><h1>{{ __('ဧည့်သည်စာရင်း') }}</h1><p class="muted">{{ __('တည်းခိုမှုနဲ့ ငွေစာရင်း မှတ်တမ်းများ') }}</p></div><a class="btn" href="{{ route('stays.create') }}">{{ __('+ ဧည့်သည် Check-in') }}</a></div>
-<form class="filters" method="get" action="{{ route('stays.index') }}" data-live-filter data-results-target="stay-results">
+<div class="page-heading"><div><h1>{{ request('status') === 'completed' ? __('ယခင်တည်းခိုမှုမှတ်တမ်း') : __('ဧည့်သည်စာရင်း') }}</h1><p class="muted">{{ __('တည်းခိုမှုနဲ့ ငွေစာရင်း မှတ်တမ်းများ') }}</p></div><div class="record-actions report-actions">@if(request('status') === 'completed')<button class="btn secondary" type="button" data-print>စာရွက်ထုတ်မည်</button>@endif<a class="btn" href="{{ route('stays.create') }}">{{ __('+ ဧည့်သည် Check-in') }}</a></div></div>
+<form class="filters report-actions" method="get" action="{{ route('stays.index') }}" data-live-filter data-results-target="stay-results">
     @if(request('attention'))<input type="hidden" name="attention" value="{{ request('attention') }}">@endif
     <input name="q" value="{{ request('q') }}" maxlength="100" placeholder="{{ __('Name, phone or room number') }}" aria-label="{{ __('ဧည့်သည်ရှာရန်') }}">
     <select name="status" aria-label="{{ __('တည်းခိုမှုအခြေအနေ') }}">
         <option value="">{{ __('အားလုံး') }}</option>
         <option value="active" @selected(request('status') === 'active')>{{ __('လက်ရှိတည်းခိုသူ') }}</option>
-        <option value="completed" @selected(request('status') === 'completed')>{{ __('ထွက်ပြီးသူ') }}</option>
+        <option value="completed" @selected(request('status') === 'completed')>{{ __('ယခင်တည်းခိုမှုမှတ်တမ်း') }}</option>
         @if(auth()->user()->isManager())<option value="archived" @selected(request('status') === 'archived')>{{ __('Archive') }}</option>@endif
     </select>
     <select name="source" aria-label="{{ __('Walk-in / Booking') }}"><option value="">{{ __('Walk-in / Booking အားလုံး') }}</option><option value="walk_in" @selected(request('source') === 'walk_in')>{{ __('Walk-in') }}</option><option value="booking" @selected(request('source') === 'booking')>{{ __('Booking') }}</option></select>
@@ -32,10 +32,10 @@
             <td>{{ isset(\App\Models\Stay::GENDERS[$stay->gender]) ? __(\App\Models\Stay::GENDERS[$stay->gender]) : '—' }}</td>
             <td><a href="{{ route('rooms.show', $stay->room) }}">{{ $stay->room->number }}</a></td>
             <td>@if(auth()->user()->canViewDocuments() && $stay->identityDocuments->isNotEmpty())<a class="identity-list-link" href="{{ route('stays.show', $stay) }}#identity-gallery">@if($stay->identityDocuments->first()->isImage())<img src="{{ route('stays.identity.show', [$stay, $stay->identityDocuments->first()]) }}" alt="{{ $stay->guest_name }} ၏ အထောက်အထားပုံ" loading="lazy">@else<span class="identity-list-pdf">PDF</span>@endif<span>{{ $stay->identityDocuments->count() }} {{ __('ဖိုင် · ကြည့်ရန်') }}</span></a>@else<span class="muted">—</span>@endif</td>
-            <td>{{ $stay->check_in_at->format('d M Y H:i') }}</td>
-            <td>{{ ($stay->check_out_at ?? $stay->expected_check_out_at)->format('d M Y H:i') }}</td>
+            <td>{{ $stay->check_in_at->locale('my')->isoFormat('OD MMM OY · OH:Om') }}</td>
+            <td>{{ ($stay->check_out_at ?? $stay->expected_check_out_at)->locale('my')->isoFormat('OD MMM OY · OH:Om') }}</td>
             <td><span class="badge {{ $stay->trashed() ? 'maintenance' : ($stay->check_out_at ? 'available' : 'occupied') }}">{{ $stay->trashed() ? __('Archive') : ($stay->check_out_at ? __('ထွက်ပြီး') : __('တည်းခိုနေ')) }}</span></td>
-            <td>{{ number_format($stay->balance) }} K</td>
+            <td>{{ \App\Services\MyanmarNumber::format($stay->balance) }} ကျပ်</td>
         </tr>
     @empty<tr><td colspan="9" class="empty">@if(request()->filled('q') || request()->filled('status') || request()->filled('source') || request()->filled('attention'))<strong>{{ __('No matching guests') }}</strong><p>{{ __('Try another search or clear your filters.') }}</p><a class="btn secondary" href="{{ route('stays.index') }}">{{ __('Clear filters') }}</a>@else<strong>{{ __('No guests yet') }}</strong><p>{{ __('Check in your first guest to start keeping stay records.') }}</p><a class="btn" href="{{ route('stays.create') }}">{{ __('Check-in') }}</a>@endif</td></tr>@endforelse
     </tbody>

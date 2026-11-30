@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Motel Management",
-  "short_name": "Motel",
-  "description": "Rooms, guests, staff and financial reports for your motel.",
+  "name": "မိုတယ်စီမံခန့်ခွဲမှု",
+  "short_name": "မိုတယ်",
+  "description": "မိုတယ်အခန်း၊ ဧည့်သည်နှင့် ငွေစာရင်း စီမံခန့်ခွဲမှုစနစ်",
   "lang": "my",
   "start_url": "/",
   "scope": "/",

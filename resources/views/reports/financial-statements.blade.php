@@ -1,10 +1,10 @@
 <section class="financial-package" aria-labelledby="financial-package-heading">
-    <div class="section-heading"><h2 id="financial-package-heading">{{ __('လစဉ်ဘဏ္ဍာရေးရှင်းတမ်း ၃ စောင်') }}</h2><span class="muted">{{ $financials['asOf']->format('d M Y · H:i') }} · MMK</span></div>
+    <div class="section-heading"><h2 id="financial-package-heading">{{ __('လစဉ်ဘဏ္ဍာရေးရှင်းတမ်း ၃ စောင်') }}</h2><span class="muted">{{ $financials['asOf']->locale('my')->isoFormat('OD MMM OY · OH:Om') }} · MMK</span></div>
     @if(! $financials['hasOpeningEntries'])<p class="financial-policy financial-setup-note">{{ __('အဖွင့်စာရင်း မထည့်ရသေးပါ။ စနစ်တွင် မှတ်တမ်းရှိသောငွေနှင့် စာရင်းညှိမှုများကိုသာ အခြေခံထားသည်။ ယခင်ပိုင်ဆိုင်မှု၊ အကြွေးနှင့် မတည်ငွေများကို အဖွင့်စာရင်းထည့်ပါ။') }}</p>@endif
     <div class="financial-highlights">
-        <div><span>{{ __('အသားတင်အမြတ် / အရှုံး') }}</span><strong>{{ number_format($financials['profit']) }} K</strong></div>
-        <div><span>{{ __('လကုန်ငွေလက်ကျန်') }}</span><strong>{{ number_format($financials['closingCash']) }} K</strong></div>
-        <div><span>{{ __('ပိုင်ဆိုင်မှုစုစုပေါင်း') }}</span><strong>{{ number_format($financials['assets']) }} K</strong></div>
+        <div><span>{{ __('အသားတင်အမြတ် / အရှုံး') }}</span><strong>{{ \App\Services\MyanmarNumber::format($financials['profit']) }} ကျပ်</strong></div>
+        <div><span>{{ __('လကုန်ငွေလက်ကျန်') }}</span><strong>{{ \App\Services\MyanmarNumber::format($financials['closingCash']) }} ကျပ်</strong></div>
+        <div><span>{{ __('ပိုင်ဆိုင်မှုစုစုပေါင်း') }}</span><strong>{{ \App\Services\MyanmarNumber::format($financials['assets']) }} ကျပ်</strong></div>
     </div>
     @if($financials['balanceDifference'] !== 0 || $financials['cashDifference'] !== 0)<p class="alert error">{{ __('စာရင်းကွာဟချက် ရှိနေသည်။ စာရင်းညှိမှတ်တမ်းနှင့် အဖွင့်စာရင်းကို စစ်ဆေးပါ။') }}</p>@endif
     @if($financials['closingCash'] < 0)<p class="alert error">{{ __('ငွေလက်ကျန် အနုတ်ဖြစ်နေသည်။ အဖွင့်ငွေ၊ ချေးငွေ၊ မတည်ငွေနှင့် ပေးချေမှုမှတ်တမ်းများ ပြည့်စုံမှုကို စစ်ဆေးပါ။') }}</p>@endif
@@ -34,13 +34,13 @@
                             @if(isset($groups[$index]))<tr class="statement-group"><th scope="rowgroup" colspan="3">{{ __($groups[$index]) }}</th></tr>@endif
                             <tr class="{{ $row['total'] ? 'statement-subtotal' : '' }} {{ $loop->last || ($reconciliationLabel && $index === count($statement['rows']) - 2) ? 'statement-grand-total' : '' }}">
                                 <th scope="row">{{ __($row['label']) }}</th>
-                                <td>{{ $row['amount'] < 0 ? '('.number_format(abs($row['amount'])).')' : ($row['amount'] === 0 ? '—' : number_format($row['amount'])) }}</td>
-                                <td>{{ $priorRows[$index]['amount'] < 0 ? '('.number_format(abs($priorRows[$index]['amount'])).')' : ($priorRows[$index]['amount'] === 0 ? '—' : number_format($priorRows[$index]['amount'])) }}</td>
+                                <td>{{ $row['amount'] < 0 ? '('.\App\Services\MyanmarNumber::format(abs($row['amount'])).')' : ($row['amount'] === 0 ? '—' : \App\Services\MyanmarNumber::format($row['amount'])) }}</td>
+                                <td>{{ $priorRows[$index]['amount'] < 0 ? '('.\App\Services\MyanmarNumber::format(abs($priorRows[$index]['amount'])).')' : ($priorRows[$index]['amount'] === 0 ? '—' : \App\Services\MyanmarNumber::format($priorRows[$index]['amount'])) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table></div>
-                @if($reconciliationLabel)<p class="statement-reconciliation">{{ __($reconciliationLabel) }}: {{ number_format($key === 'balance_sheet' ? $financials['balanceDifference'] : $financials['cashDifference']) }} MMK</p>@endif
+                @if($reconciliationLabel)<p class="statement-reconciliation">{{ __($reconciliationLabel) }}: {{ \App\Services\MyanmarNumber::format($key === 'balance_sheet' ? $financials['balanceDifference'] : $financials['cashDifference']) }} ကျပ်</p>@endif
                 <p class="statement-footnote">{{ __('စာရင်းတွက်ချက်ပုံနှင့် အဖွင့်စာရင်းဆိုင်ရာ မှတ်စုများကို အောက်တွင် ဖော်ပြထားသည်။') }}</p>
             </section>
         @endforeach

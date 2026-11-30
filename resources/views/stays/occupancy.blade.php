@@ -9,7 +9,7 @@
     <h2>{{ __('Extra bed မှတ်တမ်း') }}</h2>
     <p>{{ __('လက်ရှိထိုးထားသော Extra bed') }}: {{ $stay->extraBeds->whereNull('returned_at')->sum('quantity') }}</p>
     @foreach($stay->extraBeds as $bed)
-        <div class="ledger-line"><div>{{ $bed->quantity }} × {{ $bed->nights }} {{ __('ည') }} × {{ number_format($bed->rate) }} MMK = {{ number_format($bed->quantity * $bed->nights * $bed->rate) }} MMK<small>{{ $bed->created_at->format('d M Y H:i') }} · {{ $bed->returned_at ? __('ပြန်သိမ်းပြီး') : __('အသုံးပြုနေ') }}</small></div>
+        <div class="ledger-line"><div>{{ $bed->quantity }} × {{ $bed->nights }} {{ __('ည') }} × {{ \App\Services\MyanmarNumber::format($bed->rate) }} ကျပ် = {{ \App\Services\MyanmarNumber::format($bed->quantity * $bed->nights * $bed->rate) }} ကျပ်<small>{{ $bed->created_at->locale('my')->isoFormat('OD MMM OY · OH:Om') }} · {{ $bed->returned_at ? __('ပြန်သိမ်းပြီး') : __('အသုံးပြုနေ') }}</small></div>
         @if(!$stay->trashed() && !$stay->check_out_at && !$bed->returned_at)<form method="post" action="{{ route('stays.extra-beds.return', [$stay, $bed]) }}" data-confirm="{{ __('Bed ပြန်သိမ်းမည်။ သဘောတူထားသော ကျသင့်ငွေကို ဆက်ထိန်းထားမည်။') }}">@csrf @method('PATCH')<button class="btn secondary">{{ __('Bed ပြန်သိမ်းရန်') }}</button></form>@endif</div>
     @endforeach
     @if(!$stay->trashed() && !$stay->check_out_at)

@@ -52,6 +52,9 @@ class Room extends Model
 
     public function nextReservation()
     {
-        return $this->hasOne(Reservation::class)->where('status', 'booked')->oldestOfMany('arrival_at');
+        return $this->hasOne(Reservation::class)->ofMany(
+            ['arrival_at' => 'min', 'id' => 'min'],
+            fn ($query) => $query->where('status', 'booked'),
+        );
     }
 }

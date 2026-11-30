@@ -11,7 +11,7 @@ function worker(network) {
   const cache = { addAll: async requests => saved.push(...requests), match: async path => path === '/offline.html' ? fallback : undefined };
   const self = { location: { origin: 'https://motel.test' }, addEventListener: (name, callback) => handlers[name] = callback, skipWaiting: async () => {}, clients: { claim: async () => {} } };
   class PublicRequest { constructor(path, options) { this.path = path; Object.assign(this, options); } }
-  const context = { self, URL, Request: PublicRequest, Response: { error: () => ({ error: true }) }, fetch: network, caches: { open: async () => cache, keys: async () => ['motel-offline-v0', 'motel-offline-v1', 'other-app-cache'], delete: async key => deleted.push(key) } };
+  const context = { self, URL, Request: PublicRequest, Response: { error: () => ({ error: true }) }, fetch: network, caches: { open: async () => cache, keys: async () => ['motel-offline-v0', 'motel-offline-v2', 'other-app-cache'], delete: async key => deleted.push(key) } };
   vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), context);
   return { handlers, saved, deleted, fallback };
 }

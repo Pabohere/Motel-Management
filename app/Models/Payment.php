@@ -7,6 +7,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Payment extends Model
 {
+    public const METHODS = [
+        'cash' => 'ငွေသား',
+        'transfer' => 'ဘဏ်ငွေလွှဲ',
+        'mobile_wallet' => 'မိုဘိုင်းငွေပေးချေမှု',
+        'other' => 'အခြား',
+        'card' => 'ကတ်',
+    ];
+
+    public const RECEIPT_METHODS = ['transfer', 'mobile_wallet'];
+
     protected $guarded = ['id'];
 
     protected static function booted(): void
