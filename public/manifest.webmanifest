@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "မိုတယ်စီမံခန့်ခွဲမှု",
+  "short_name": "မိုတယ်",
+  "description": "မိုတယ်အခန်း၊ ဧည့်သည်နှင့် ငွေစာရင်း စီမံခန့်ခွဲမှုစနစ်",
+  "lang": "my",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#0b4f91",
+  "icons": [
+    { "src": "/icons/motel-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/motel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/motel-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
